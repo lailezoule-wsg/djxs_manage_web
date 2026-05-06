@@ -1,6 +1,10 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { adminPerfLog, isAdminPerfDebugEnabled } from './perfDebug.js'
+import { secureStorage, csrfStorage } from './secureStorage'
+
+const CSRF_HEADER_NAME = 'X-CSRF-Token'
+const HTTP_CSRF_ERROR = 419
 
 const request = axios.create({
   baseURL: '/admin',
@@ -11,11 +15,17 @@ request.interceptors.request.use((config) => {
   if (isAdminPerfDebugEnabled()) {
     config._perfStart = performance.now()
   }
-  const token = localStorage.getItem('admin_token')
+  const token = secureStorage.getToken()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
+  const csrfToken = csrfStorage.get()
+  if (csrfToken) {
+    config.headers[CSRF_HEADER_NAME] = csrfToken
+  }
   return config
+}, (error) => {
+  return Promise.reject(error)
 })
 
 request.interceptors.response.use(
@@ -28,6 +38,10 @@ request.interceptors.response.use(
       })
     }
     const payload = response.data || {}
+    const csrfToken = response.headers['x-csrf-token'] || payload.csrf_token
+    if (csrfToken) {
+      csrfStorage.set(csrfToken)
+    }
     if (Number(payload.code) === 200 && Number(payload.biz_code ?? 0) === 0) {
       return payload.data
     }
@@ -45,13 +59,20 @@ request.interceptors.response.use(
       })
     }
     const status = error?.response?.status
+    const payload = error?.response?.data || {}
     if (status === 401) {
-      localStorage.removeItem('admin_token')
+      secureStorage.removeToken()
+      csrfStorage.remove()
       if (window.location.pathname !== '/login') {
         window.location.href = '/login'
       }
     } else if (status === 403) {
       ElMessage.error(error?.response?.data?.msg || '暂无权限访问该资源')
+    } else if (status === HTTP_CSRF_ERROR || payload?.biz_code === 41901) {
+      csrfStorage.remove()
+      ElMessage.error('会话已过期，请刷新页面重试')
+      setTimeout(() => { window.location.reload() }, 1500)
+      return Promise.reject(new Error('CSRF Token 失效'))
     } else {
       ElMessage.error(error?.response?.data?.msg || error.message || '请求失败')
     }

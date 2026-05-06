@@ -1,0 +1,36 @@
+---
+description: "Vue 3 + Vite 前端项目规范"
+globs: ["src/**/*.vue", "src/**/*.js", "src/**/*.ts", "src/composables/**/*.js"]
+alwaysApply: true
+---
+
+# Vue 3 前端项目规范
+
+## 组件结构顺序（推荐）
+1. `<script setup>` —— 逻辑
+2. `<template>` —— 模板
+3. `<style scoped>` —— 样式
+
+## 状态管理（Pinia）
+- Store 文件放在 `src/stores`，命名 `useUserStore.js`。
+- 使用 `defineStore` 并返回 state、getters、actions。
+- API 请求放在 `src/api` 模块，Store 中调用这些 API。
+
+## 路由（Vue Router 4）
+- 路由定义文件 `src/router/index.js`，使用 `createWebHistory`。
+- 路由懒加载：`component: () => import('@/views/HomeView.vue')`。
+- 页面组件放在 `src/views`，普通组件放在 `src/components`。
+
+## 样式约定
+- 优先使用 Tailwind CSS（若项目使用），否则使用 scoped CSS。
+- 类名使用 kebab-case，如 `.user-card`。
+- 避免深层嵌套选择器（最多 3 层）。
+
+## 组合式函数
+- 文件名以 `use` 开头，如 `useWindowSize.js`。
+- 内部返回 ref 或 computed，不直接暴露内部状态修改函数（除非需要）。
+- 如果组合式函数依赖生命周期（onMounted），确保只在 setup 中使用。
+
+## 代码格式化
+- 使用 ESLint + Prettier，配置 `@vue/eslint-config-standard`。
+- 组件名在模板中使用 PascalCase（`<UserCard />`）。

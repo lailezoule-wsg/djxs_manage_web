@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { nextTick } from 'vue'
 import MainLayout from '../views/MainLayout.vue'
 import { adminPerfLog, isAdminPerfDebugEnabled } from '../utils/perfDebug.js'
+import { secureStorage } from '../utils/secureStorage'
 
 const routes = [
   { path: '/login', component: () => import('../views/Login.vue') },
@@ -70,7 +71,7 @@ router.beforeEach((to, from, next) => {
     perfNav.to = to.fullPath
   }
   if (to.path === '/login') return next()
-  const token = localStorage.getItem('admin_token')
+  const token = secureStorage.getToken()
   if (!token) return next('/login')
   next()
 })

@@ -51,6 +51,8 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { adminLogin } from '../utils/api'
 import { normalizeAdminMenuTree } from '../utils/normalizeAdminMenus'
+import { Validator } from '../utils/validator'
+import { secureStorage } from '../utils/secureStorage'
 
 const router = useRouter()
 const loading = ref(false)
@@ -76,14 +78,26 @@ const firstMenuPath = (menus) => {
 }
 
 const onSubmit = async () => {
-  if (!form.username || !form.password) {
-    ElMessage.warning('请输入账号密码')
+  if (Validator.isEmpty(form.username)) {
+    ElMessage.warning('请输入账号')
+    return
+  }
+  if (!Validator.isUsername(form.username)) {
+    ElMessage.warning('账号格式不正确')
+    return
+  }
+  if (Validator.isEmpty(form.password)) {
+    ElMessage.warning('请输入密码')
+    return
+  }
+  if (!Validator.isPassword(form.password)) {
+    ElMessage.warning('密码长度不能少于6位')
     return
   }
   loading.value = true
   try {
     const data = await adminLogin(form)
-    localStorage.setItem('admin_token', data.token)
+    secureStorage.setToken(data.token)
     let target = '/dashboard'
     if (data.menus?.length) {
       const normalizedMenus = normalizeAdminMenuTree(data.menus)
